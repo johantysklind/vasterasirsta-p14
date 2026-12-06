@@ -269,6 +269,7 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fo
           <div class="irs-tabs" role="group" aria-label="Välj period">
             <button type="button" class="irs-tab" data-kind="period" data-val="Hela säsongen" aria-pressed="true">Hela säsongen</button>
             <button type="button" class="irs-tab" data-kind="period" data-val="Från 1 okt" aria-pressed="false">Från 1 okt</button>
+            <button type="button" class="irs-tab" data-kind="period" data-val="Från 5 okt" aria-pressed="false">Från 5 okt</button>
           </div>
         </div>
         <p class="irs-fempty" id="filter-tomt" hidden>Inget lag är valt. Välj minst en serie och ett lag.</p>
@@ -374,16 +375,19 @@ const IRS_URVAL = (rows) => {
   return rows.filter((r) => serier.includes(r.serie) && lagen.includes(r.lag));
 };
 window.IRS_URVAL = IRS_URVAL;
-const IRS_PERIOD = () => (dash.params().period === 'Från 1 okt' ? 'Från 1 okt' : 'Hela säsongen');
-// Matcher med i vald period: "Från 1 okt" tar bara matcher från 2026-10-01.
-const IRS_IPERIOD = (r) => IRS_PERIOD() !== 'Från 1 okt' || String(r.datum) >= '2026-10-01';
+// Periodval: första matchdag som räknas. "Från 5 okt" tar bort omgången 4 okt.
+const IRS_GRANS = { 'Hela säsongen': '', 'Från 1 okt': '2026-10-01', 'Från 5 okt': '2026-10-05' };
+const IRS_PERIOD = () => (IRS_GRANS[dash.params().period] !== undefined ? dash.params().period : 'Hela säsongen');
+const IRS_IPERIOD = (r) => String(r.datum) >= IRS_GRANS[IRS_PERIOD()];
+// Närvaroexport för perioden: det finns ingen export från 5 okt, så den använder exporten från 1 okt.
+const IRS_NPERIOD = () => (IRS_PERIOD() === 'Hela säsongen' ? 'Hela säsongen' : 'Från 1 okt');
 window.IRS_PERIOD = IRS_PERIOD;
 dash.calc('spelare', {
   title: 'Spelarstatistik för valda lag',
   description: 'Summerar varje spelares matcher i de serier, lag och den period som är valda i filtret, och kopplar på träningsnärvaron för perioden.',
   inputs: ['spelarmatcher', 'narvaro'],
   fn: (spelarmatcher, narvaro) => {
-    const per = IRS_PERIOD();
+    const per = IRS_NPERIOD();
     const narv = new Map((narvaro || []).filter((n) => n.spelar_id && n.period === per).map((n) => [String(n.spelar_id), n]));
     const p = dash.params();
     const valda = spelarmatcher.filter((r) => (p.serie || []).includes(r.serie) && (p.lag || []).includes(r.lag) && IRS_IPERIOD(r));
@@ -408,13 +412,13 @@ dash.calc('narvaro_urval', {
   title: 'Träningsnärvaro för vald period',
   description: 'Spelarnas närvaro från den närvaroexport som hör till vald period.',
   inputs: ['narvaro'],
-  fn: (narvaro) => { const per = IRS_PERIOD(); return (narvaro || []).filter((n) => n.period === per); },
+  fn: (narvaro) => { const per = IRS_NPERIOD(); return (narvaro || []).filter((n) => n.period === per); },
 });
 dash.calc('narvlag', {
   title: 'Lagets träningsnärvaro för vald period',
   description: 'Lagsnittet för närvaron i vald period, med lag = Vald.',
   inputs: ['narvaro_lag'],
-  fn: (rows) => { const per = IRS_PERIOD(); return (rows || []).filter((r) => r.period === per).map((r) => ({ ...r, lag: 'Vald' })); },
+  fn: (rows) => { const per = IRS_NPERIOD(); return (rows || []).filter((r) => r.period === per).map((r) => ({ ...r, lag: 'Vald' })); },
 });
 dash.calc('lagtotal', {
   title: 'Totaler',

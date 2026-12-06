@@ -135,6 +135,23 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fo
 .irs h2 { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 2.4vw, 28px); margin: 0; letter-spacing: -.01em; }
 .irs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .irs-note { font-size: 12.5px; color: var(--text-3); }
+.irs-headr { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.irs-kol { position: relative; }
+.irs-kol summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--text); padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--glass-line); }
+.irs-kol summary::-webkit-details-marker { display: none; }
+.irs-kol summary::before { content: "⚙ "; color: var(--text-2); }
+.irs-kol[open] summary { background: rgba(255,255,255,0.16); }
+.irs-kol .irs-kolpanel { backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: min(300px, calc(100vw - 32px)); padding: 14px; background: #0d1322; border: 1px solid var(--glass-line); border-radius: 16px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.7); }
+.irs-kolhint { font-size: 12px; color: var(--text-3); margin: 0 0 10px; }
+.irs-kollist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; max-height: 65vh; overflow-y: auto; }
+.irs-kollist li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; font-size: 13.5px; }
+.irs-kollist li:hover { background: rgba(255,255,255,0.06); }
+.irs-kollist li.av label { color: var(--text-3); }
+.irs-kollist label { cursor: pointer; }
+.irs-kollist input { accent-color: var(--svart); width: 16px; height: 16px; cursor: pointer; }
+.irs-kollist button { appearance: none; border: 0; background: rgba(255,255,255,0.06); color: var(--text-2); width: 26px; height: 24px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; }
+.irs-kollist button:hover:not(:disabled) { background: rgba(255,255,255,0.14); color: var(--text); }
+.irs-kollist button:disabled { opacity: .3; cursor: default; }
 .irs-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
 .irs-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .irs-chart { position: relative; min-height: 200px; }
@@ -283,23 +300,20 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fo
     </div>
 
     <section class="irs-glass" id="spelartabell">
-      <div class="irs-head"><h2>Alla spelare</h2><span class="irs-note">Klicka en kolumnrubrik för att sortera</span></div>
+      <div class="irs-head"><h2>Alla spelare</h2>
+        <div class="irs-headr"><span class="irs-note">Klicka en kolumnrubrik för att sortera</span>
+          <details class="irs-kol"><summary>Kolumner</summary>
+            <div class="irs-kolpanel">
+              <p class="irs-kolhint">Bocka för de kolumner du vill se och flytta dem med pilarna. Valet sparas i din webbläsare.</p>
+              <ul class="irs-kollist" data-draw="kolval" aria-label="Kolumner i spelartabellen"></ul>
+              <button type="button" class="irs-all" id="kol-reset">Återställ</button>
+            </div>
+          </details>
+        </div>
+      </div>
       <div class="irs-scroll">
         <table data-source="spelare" data-row-key="nyckel" aria-label="Spelarstatistik">
-          <thead><tr>
-            <th class="irs-rk">Plac.</th>
-            <th class="l" data-field="namn" data-sort="namn">Spelare</th>
-            <th data-field="matcher" data-sort="matcher">Matcher</th>
-            <th data-field="mal" data-sort="mal">Mål</th>
-            <th data-field="snitt" data-sort="snittn" aria-sort="descending">Mål/match</th>
-            <th data-field="straffmal" data-sort="straffmal">7 m mål</th>
-            <th data-field="straffmiss" data-sort="straffmiss">7 m miss</th>
-            <th data-field="utvisningar" data-sort="utvisningar">Utvisn.</th>
-            <th data-field="utv_minuter" data-sort="utv_minuter">Utv. min</th>
-            <th data-field="utv_per_match" data-sort="utvpm">Utv. min/match</th>
-            <th data-field="varningar" data-sort="varningar">Varn.</th>
-            <th data-field="mv_matcher" data-sort="mv_matcher">I mål</th>
-          </tr></thead>
+          <thead data-draw="phead"></thead>
           <tbody data-draw="ptab"></tbody>
         </table>
       </div>
@@ -440,6 +454,41 @@ dash.calc('lagtotal', {
 
 <script>
 window.IRS = { sort: 'snittn', dir: -1 };
+window.IRS_KOL = [
+  { k: 'matcher', lab: 'Matcher', sort: 'matcher' },
+  { k: 'mal', lab: 'Mål', sort: 'mal' },
+  { k: 'snitt', lab: 'Mål/match', sort: 'snittn' },
+  { k: 'straffmal', lab: '7 m mål', sort: 'straffmal' },
+  { k: 'straffmiss', lab: '7 m miss', sort: 'straffmiss' },
+  { k: 'utvisningar', lab: 'Utvisn.', sort: 'utvisningar' },
+  { k: 'utv_minuter', lab: 'Utv. min', sort: 'utv_minuter' },
+  { k: 'utv_per_match', lab: 'Utv. min/match', sort: 'utvpm' },
+  { k: 'varningar', lab: 'Varn.', sort: 'varningar' },
+  { k: 'mv_matcher', lab: 'I mål', sort: 'mv_matcher' },
+  { k: 'pass', lab: 'Träningar', sort: 'passn', narv: true },
+  { k: 'procent_txt', lab: 'Närvaro', sort: 'procn', narv: true },
+  { k: 'mpt', lab: 'Matcher/träning', sort: 'mptn', narv: true },
+];
+// Kolumner som finns på den här sidan (närvaro per spelare bara där den får visas).
+window.IRS_KOLDEF = () => window.IRS_KOL.filter((c) => !c.narv || document.getElementById('irs-narv-on'));
+window.IRS_KOLVAL = (() => {
+  // Ordning och synlighet, sparas per tittare i webbläsaren.
+  let sparat = null;
+  try { sparat = JSON.parse(localStorage.getItem('irs-kolumner') || 'null'); } catch (e) { sparat = null; }
+  return Array.isArray(sparat) ? sparat : null;
+})();
+window.IRS_KOLUMNER = () => {
+  const def = window.IRS_KOLDEF();
+  const val = Array.isArray(window.IRS_KOLVAL) ? window.IRS_KOLVAL : [];
+  const ord = val.map((v) => def.find((c) => c.k === v.k)).filter(Boolean).map((c) => ({ ...c, vis: val.find((v) => v.k === c.k).vis !== false }));
+  for (const c of def) if (!ord.some((o) => o.k === c.k)) ord.push({ ...c, vis: true });
+  return ord;
+};
+window.IRS_SPARAKOL = (lista) => {
+  window.IRS_KOLVAL = lista ? lista.map((c) => ({ k: c.k, vis: c.vis })) : null;
+  try { if (lista) localStorage.setItem('irs-kolumner', JSON.stringify(window.IRS_KOLVAL)); else localStorage.removeItem('irs-kolumner'); } catch (e) { /* utan lagring gäller valet bara tills sidan laddas om */ }
+  dash.draw('phead'); dash.draw('ptab'); dash.draw('kolval');
+};
 window.IRS_VALDA = () => {
   const p = dash.params();
   const karta = { 'VästeråsIrsta -14 Svart': 'P12 Västra Mitt', 'VästeråsIrsta -14 Vit': 'P12 Norra Mitt', 'VästeråsIrsta MitTolvan': 'MitTolvan Pojkar' };
@@ -536,7 +585,7 @@ dash.draw('ptab', (tb) => {
   if (d.status !== 'ok') { tb.replaceChildren(); return; }
   const { sort, dir } = window.IRS;
   const valda = window.IRS_VALDA();
-  const medNarv = !!document.querySelector('th.irs-narv');
+  const kolumner = window.IRS_KOLUMNER().filter((c) => c.vis);
   const rows = d.data.map((r) => ({ ...r, snittn: r.mal / r.matcher, utvpm: r.utv_minuter / r.matcher, passn: r.pass ?? -1, procn: r.procent ?? -1, mptn: r.pass ? r.matcher / r.pass : -1 }));
   rows.sort((a, b) => {
     const x = a[sort], y = b[sort];
@@ -553,7 +602,7 @@ dash.draw('ptab', (tb) => {
     if (r.mv_matcher > 0) { const mv = document.createElement('span'); mv.className = 'mv'; mv.textContent = 'MV'; n.append(mv); }
     if (valda.size > 1) { const tm = document.createElement('span'); tm.className = 'tm'; tm.title = r.lagen; for (const l of r.lagen.split(', ')) { const i = document.createElement('i'); i.style.background = lagDots[l]; tm.append(i); } n.append(tm); }
     const cells = [rk, n];
-    for (const f of ['matcher', 'mal', 'snitt', 'straffmal', 'straffmiss', 'utvisningar', 'utv_minuter', 'utv_per_match', 'varningar', 'mv_matcher', ...(medNarv ? ['pass', 'procent_txt', 'mpt'] : [])]) {
+    for (const f of kolumner.map((c) => c.k)) {
       const td = document.createElement('td'); td.textContent = r[f] ?? '—';
       if (f === 'mal') td.className = 'g';
       else if (r[f] === 0 || r[f] === '0,0') td.className = 'z';
@@ -561,6 +610,34 @@ dash.draw('ptab', (tb) => {
     }
     tr.append(...cells);
     return tr;
+  }));
+});
+
+dash.draw('phead', (th) => {
+  const tr = document.createElement('tr');
+  const mk = (txt, f, sort, cls) => {
+    const c = document.createElement('th'); c.textContent = txt;
+    if (cls) c.className = cls;
+    if (f) c.dataset.field = f;
+    if (sort) { c.dataset.sort = sort; c.setAttribute('aria-sort', window.IRS.sort === sort ? (window.IRS.dir === 1 ? 'ascending' : 'descending') : 'none'); }
+    return c;
+  };
+  tr.append(mk('Plac.', null, null, 'irs-rk'), mk('Spelare', 'namn', 'namn', 'l'));
+  for (const c of window.IRS_KOLUMNER().filter((x) => x.vis)) tr.append(mk(c.lab, c.k, c.sort));
+  th.replaceChildren(tr);
+});
+
+dash.draw('kolval', (ul) => {
+  const kol = window.IRS_KOLUMNER();
+  ul.replaceChildren(...kol.map((c, i) => {
+    const li = document.createElement('li'); li.className = c.vis ? '' : 'av';
+    const id = 'kol-' + c.k;
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = id; cb.checked = c.vis; cb.dataset.k = c.k; cb.dataset.act = 'vis';
+    const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = c.lab;
+    const upp = document.createElement('button'); upp.type = 'button'; upp.textContent = '↑'; upp.dataset.k = c.k; upp.dataset.act = 'upp'; upp.disabled = i === 0; upp.setAttribute('aria-label', 'Flytta ' + c.lab + ' åt vänster');
+    const ner = document.createElement('button'); ner.type = 'button'; ner.textContent = '↓'; ner.dataset.k = c.k; ner.dataset.act = 'ner'; ner.disabled = i === kol.length - 1; ner.setAttribute('aria-label', 'Flytta ' + c.lab + ' åt höger');
+    li.append(cb, lb, upp, ner);
+    return li;
   }));
 });
 
@@ -636,7 +713,6 @@ dash.draw('tabell', (tb) => {
 <script>
 (() => {
   const ALLA = { serie: ['P12 Västra Mitt', 'P12 Norra Mitt', 'MitTolvan Pojkar'], lag: ['VästeråsIrsta -14 Svart', 'VästeråsIrsta -14 Vit', 'VästeråsIrsta MitTolvan'] };
-  const ths = document.querySelectorAll('#spelartabell th[data-sort]');
   const lista = (kind) => { const v = dash.params()[kind]; return Array.isArray(v) ? v : []; };
   document.querySelectorAll('.irs-tab[data-kind="period"]').forEach((b) => b.addEventListener('click', () => dash.setParams({ period: b.dataset.val })));
   document.querySelectorAll('.irs-tab[data-kind]:not([data-kind="period"])').forEach((b) => b.addEventListener('click', () => {
@@ -669,12 +745,32 @@ dash.draw('tabell', (tb) => {
     const tomt = !ALLA.lag.some((l) => lagen.includes(l) && serier.includes(document.querySelector(`.irs-tab[data-val="${l}"]`)?.dataset.serie));
     document.querySelectorAll('#filter-tomt').forEach((p) => { p.hidden = !tomt; });
   });
-  ths.forEach((th) => th.addEventListener('click', () => {
+  document.querySelectorAll('#spelartabell table').forEach((tbl) => tbl.addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-sort]');
+    if (!th) return;
     const k = th.dataset.sort;
     if (window.IRS.sort === k) window.IRS.dir *= -1; else { window.IRS.sort = k; window.IRS.dir = k === 'namn' ? 1 : -1; }
-    ths.forEach((t) => t.setAttribute('aria-sort', t.dataset.sort === window.IRS.sort ? (window.IRS.dir === 1 ? 'ascending' : 'descending') : 'none'));
-    dash.draw('ptab');
+    dash.draw('phead'); dash.draw('ptab');
   }));
+  document.querySelectorAll('.irs-kollist').forEach((ul) => {
+    const andra = (e) => {
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      const kol = window.IRS_KOLUMNER();
+      const i = kol.findIndex((c) => c.k === el.dataset.k);
+      if (i < 0) return;
+      if (el.dataset.act === 'vis') kol[i].vis = el.checked;
+      else if (el.dataset.act === 'upp' && i > 0) [kol[i - 1], kol[i]] = [kol[i], kol[i - 1]];
+      else if (el.dataset.act === 'ner' && i < kol.length - 1) [kol[i + 1], kol[i]] = [kol[i], kol[i + 1]];
+      else return;
+      window.IRS_SPARAKOL(kol);
+      const fokus = ul.querySelector(`[data-k="${el.dataset.k}"][data-act="${el.dataset.act}"]`);
+      if (fokus && !fokus.disabled) fokus.focus();
+    };
+    ul.addEventListener('change', (e) => { if (e.target.dataset.act === 'vis') andra(e); });
+    ul.addEventListener('click', (e) => { if (e.target.closest('button[data-act]')) andra(e); });
+  });
+  document.querySelectorAll('#kol-reset').forEach((b) => b.addEventListener('click', () => window.IRS_SPARAKOL(null)));
 })();
 </script>
 
